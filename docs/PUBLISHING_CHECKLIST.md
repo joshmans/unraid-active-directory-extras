@@ -45,8 +45,9 @@ gets forks flagged, blacklisted, or resented by the userbase.
       ```bash
       sha256sum active.directory-<version>.tgz
       ```
-- [ ] Add a `min=` **and** `max=`/`MaxVer` compatibility bound once you've
-      tested against current Unraid — don't leave it open-ended.
+- [ ] Add a `min=` compatibility bound. No `max=`/`MaxVer`: it disabled the
+      plugin on every Unraid update even though it kept working, so breakage is
+      fixed when it is reported instead.
 - [ ] Add a new `<CHANGES>` entry documenting the fork itself, e.g.:
       ```
       ###2026.XX.XX
