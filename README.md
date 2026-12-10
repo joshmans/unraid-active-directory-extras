@@ -76,7 +76,8 @@ which never matched a real domain, so they had no effect.
 ## Compatibility
 
 - Minimum Unraid version: 6.9.x
-- Tested up to version: 7.4.0-beta2
+- Tested up to version: 7.4.1
+- No maximum version: if an Unraid release breaks something, open an issue
 
 ## Changelog
 

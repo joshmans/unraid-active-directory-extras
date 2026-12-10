@@ -19,8 +19,7 @@
 		pluginURL="&pluginURL;"
 		support="&supportURL;"
 		icon="fa-share-alt-square"
-		min="6.9.0"
-		max="7.4.0">
+		min="6.9.0">
 
 <CHANGES><![CDATA[
 # Active Directory Extras

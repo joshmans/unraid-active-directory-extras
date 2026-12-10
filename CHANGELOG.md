@@ -1,5 +1,9 @@
 # Active Directory Extras
 
+## 2026.12.09
+
+- Removed the maximum Unraid version (it was 7.4.0), so an Unraid update no longer disables the plugin. If a future release breaks something, please open an issue and it will be fixed then.
+
 ## 2026.11.24
 
 - Packaging only, no change to how the plugin works: the package is now built and published by GitHub Actions, and the plugin file downloads it from the GitHub release instead of from a file kept in the repository. The package is a `.txz` of the same files.
