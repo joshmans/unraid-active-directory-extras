@@ -3,13 +3,13 @@
 <!ENTITY name		"active.directory">
 <!ENTITY author		"joshmans">
 <!ENTITY repo		"unraid-active-directory-extras">
-<!ENTITY version	"2026.11.24">
+<!ENTITY version	"2026.12.09">
 <!ENTITY launch		"Settings/SMB">
 <!ENTITY gitURL		"https://raw.githubusercontent.com/&author;/&repo;/main">
 <!ENTITY pluginURL	"&gitURL;/&name;.plg">
 <!ENTITY releaseURL	"https://github.com/&author;/&repo;/releases/download/&version;">
 <!ENTITY supportURL	"https://github.com/&author;/&repo;/issues">
-<!ENTITY SHA256		"acb7afd5be6b7e9b586e0a8302a5b763cfa30314318eabd37e67b18646d8dfdf">
+<!ENTITY SHA256		"806844b54e2ca7d9aef0ab3a3178843f695e3714f17068a5cf0e6e6d31b59032">
 ]>
 
 <PLUGIN	name="&name;"
@@ -23,6 +23,10 @@
 
 <CHANGES><![CDATA[
 # Active Directory Extras
+
+## 2026.12.09
+
+- Removed the maximum Unraid version (it was 7.4.0), so an Unraid update no longer disables the plugin. If a future release breaks something, please open an issue and it will be fixed then.
 
 ## 2026.11.24
 
