@@ -322,6 +322,46 @@ _(Winbind Cache Time)_:
 > This does not apply to authentication requests, these are always evaluated in real time unless the winbind offline logon option has been enabled.
 :end
 
+_(Automatic Recovery)_:
+: <select name="AUTO_RECOVER" size="1">
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER'] ?? 'yes', "yes", "Yes");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER'] ?? 'yes', "no", "No");?>
+  </select>
+
+:active_directory_auto_recover_plug:
+> Checks regularly that domain lookups work. If they stop while the server is still joined, winbind is restarted;
+> file shares and connected SMB sessions are left alone, and a notification says it happened. It restarts at most 3 times
+> in 24 hours. If the join check fails as well, you are notified, and nothing is restarted unless the option below is on.
+:end
+
+_(Check Frequency)_:
+: <select name="AUTO_RECOVER_INTERVAL" size="1">
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_INTERVAL'] ?? '10', "5", "5 minutes");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_INTERVAL'] ?? '10', "10", "10 minutes");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_INTERVAL'] ?? '10', "15", "15 minutes");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_INTERVAL'] ?? '10', "30", "30 minutes");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_INTERVAL'] ?? '10', "60", "1 hour");?>
+  </select>
+
+:active_directory_auto_recover_interval_plug:
+> How often Automatic Recovery checks that domain lookups work. A shorter time notices an outage sooner. It has no effect
+> when Automatic Recovery is off.
+:end
+
+_(Restart Samba If Join Fails)_:
+: <select name="AUTO_RECOVER_RESTART_SAMBA" size="1" title="_(Disconnects every SMB user. Open files can be lost or damaged, and it does not help if the domain controller is unreachable.)_">
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_RESTART_SAMBA'] ?? 'no', "no", "No");?>
+	<?=mk_option($active_directory_cfg['AUTO_RECOVER_RESTART_SAMBA'] ?? 'no', "yes", "Yes");?>
+  </select>
+
+:active_directory_auto_recover_samba_plug:
+> When lookups and the join check both fail, restart all of Samba. Off by default.
+>
+> **This disconnects every SMB user without warning.** Copies in progress stop, and files open over SMB can lose unsaved
+> changes or be damaged. If the cause is an unreachable domain controller, the network or the clock, restarting does not
+> help, and users who were still connected are dropped for nothing. It has no effect when Automatic Recovery is off.
+:end
+
 _(TDB Backup Path)_:
 : <input type="text" class="setting_input" name="TDB_BACKUP_PATH" value="<?=htmlspecialchars($active_directory_cfg['TDB_BACKUP_PATH']);?>" placeholder="/boot/config/plugins/active.directory/database" autocomplete="off" spellcheck="false" onclick="activeDirectoryExtras_openFileBrowser(this);">
 

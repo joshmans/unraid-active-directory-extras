@@ -1,5 +1,10 @@
 # Active Directory Extras
 
+## 2026.12.11
+
+- Added: Automatic Recovery. If domain users and groups stop resolving while the server is still joined, winbind is restarted. File shares and connected SMB sessions are left alone, and you get a notification. It is **on by default**, checks every 10 minutes (5 minutes to 1 hour), and restarts at most 3 times in 24 hours.
+- Added: Restart Samba If Join Fails, for when the join check fails too. It is **off by default**, because it disconnects every SMB user.
+
 ## 2026.12.09
 
 - Removed the maximum Unraid version (it was 7.4.0), so an Unraid update no longer disables the plugin. If a future release breaks something, please open an issue and it will be fixed then.
