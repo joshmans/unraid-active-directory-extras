@@ -3,13 +3,13 @@
 <!ENTITY name		"active.directory">
 <!ENTITY author		"joshmans">
 <!ENTITY repo		"unraid-active-directory-extras">
-<!ENTITY version	"2026.12.09">
+<!ENTITY version	"2026.12.11">
 <!ENTITY launch		"Settings/SMB">
 <!ENTITY gitURL		"https://raw.githubusercontent.com/&author;/&repo;/main">
 <!ENTITY pluginURL	"&gitURL;/&name;.plg">
 <!ENTITY releaseURL	"https://github.com/&author;/&repo;/releases/download/&version;">
 <!ENTITY supportURL	"https://github.com/&author;/&repo;/issues">
-<!ENTITY SHA256		"806844b54e2ca7d9aef0ab3a3178843f695e3714f17068a5cf0e6e6d31b59032">
+<!ENTITY SHA256		"d08f8f0bb6910cffcf82eaf4822a8a80634b87f071bea096d8809cb1aa2e459a">
 ]>
 
 <PLUGIN	name="&name;"
@@ -23,6 +23,11 @@
 
 <CHANGES><![CDATA[
 # Active Directory Extras
+
+## 2026.12.11
+
+- Added: Automatic Recovery. If domain users and groups stop resolving while the server is still joined, winbind is restarted. File shares and connected SMB sessions are left alone, and you get a notification. It is **on by default**, checks every 10 minutes (5 minutes to 1 hour), and restarts at most 3 times in 24 hours.
+- Added: Restart Samba If Join Fails, for when the join check fails too. It is **off by default**, because it disconnects every SMB user.
 
 ## 2026.12.09
 
