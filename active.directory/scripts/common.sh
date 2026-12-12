@@ -1,7 +1,7 @@
 #!/bin/bash
 # Shared helpers for the Active Directory Extras scripts (sourced, not run).
 
-AD_CFG_KEYS="IDMAP_DOMAIN IDMAP_DOMAIN_BACKEND IDMAP_DOMAIN_RANGE IDMAP_BACKEND IDMAP_RANGE IDMAP_CACHE_TIME IDMAP_NEGATIVE_CACHE_TIME WINBIND_CACHE_TIME TDB_BACKUP_PATH"
+AD_CFG_KEYS="IDMAP_DOMAIN IDMAP_DOMAIN_BACKEND IDMAP_DOMAIN_RANGE IDMAP_BACKEND IDMAP_RANGE IDMAP_CACHE_TIME IDMAP_NEGATIVE_CACHE_TIME WINBIND_CACHE_TIME TDB_BACKUP_PATH AUTO_RECOVER AUTO_RECOVER_INTERVAL AUTO_RECOVER_RESTART_SAMBA"
 AD_TDB_BACKUP_PATH_DEFAULT="/boot/config/plugins/active.directory/database"
 
 # Reads the settings file WITHOUT executing it. Unraid's update.php writes KEY="value" with no escaping, so
@@ -79,4 +79,24 @@ tdb_backup_dir() {
 		printf '%s\n' "$AD_TDB_BACKUP_PATH_DEFAULT"; return 0
 	fi
 	printf '%s\n' "$want"
+}
+
+# Installs or removes the cron job for the automatic recovery (rc.watchdog).
+# $1 = "no" to turn it off, $2 = minutes between checks (default 10), $3 = webGui docroot.
+schedule_watchdog() {
+	local enabled="$1" minutes="$2" docroot="$3" when
+	local cron="${AD_CRON_FILE:-/boot/config/plugins/active.directory/active.directory.cron}"
+	if [ "$enabled" = "no" ]; then
+		rm -f "$cron"
+	else
+		# Only known values: this line becomes part of root's crontab.
+		case "$minutes" in
+			5 | 15 | 30) when="*/$minutes * * * *" ;;
+			60) when="0 * * * *" ;;
+			*) when="*/10 * * * *" ;;
+		esac
+		printf '%s\n' "# Restore domain lookups if winbind stops resolving them" \
+			"$when $docroot/plugins/active.directory/scripts/rc.watchdog >/dev/null 2>&1" >"$cron"
+	fi
+	"${AD_UPDATE_CRON:-/usr/local/sbin/update_cron}" >/dev/null 2>&1 || true
 }

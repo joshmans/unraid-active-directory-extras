@@ -38,6 +38,20 @@ and license terms are preserved.
   restores them on startup, so AD SID↔UID/GID mappings and cached domain
   state survive a reboot instead of resetting every time.
 
+- Recovers domain lookups on its own (see below).
+
+### Automatic Recovery
+
+Winbind can stop resolving domain users and groups while the server is still joined, until it is restarted. With
+**Automatic Recovery** on (the default), the plugin checks this every 10 minutes (adjustable from 5 minutes to 1 hour) by
+looking up the server's own computer account:
+
+- If the lookup fails twice and the join check passes, only `winbindd` is restarted. SMB sessions stay connected.
+- If the join check fails too, you get a notification. All of Samba is restarted only if **Restart Samba If Join Fails**
+  is on. It is off by default: **it disconnects every SMB user**, copies in progress stop, files open over SMB can lose
+  unsaved changes, and it does not help if the domain controller or network is the problem.
+- Restarts are at least 30 minutes apart and at most 3 in 24 hours. Each one is logged to the syslog.
+
 ### Domain-specific idmap (optional)
 
 The plugin always writes the default idmap backend and range (`idmap config

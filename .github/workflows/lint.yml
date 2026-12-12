@@ -35,6 +35,7 @@ jobs:
             active.directory/scripts/rc.startup \
             active.directory/scripts/rc.shutdown \
             active.directory/scripts/rc.cleanup \
+            active.directory/scripts/rc.watchdog \
             active.directory/event/started \
             active.directory/event/stopping_svcs
 

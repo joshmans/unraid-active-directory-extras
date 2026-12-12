@@ -1,0 +1,146 @@
+#!/bin/bash
+# Automatic recovery of domain lookups, run from cron (every 10 minutes by default).
+#
+# winbindd can stop resolving the domain while the join itself is still good: domain users and
+# groups vanish and lookups fail until winbindd is restarted. This checks for that state and
+# restarts winbindd only, which leaves smbd and the connected SMB sessions alone. If the join
+# check fails too, all of Samba is restarted only when the user has turned that on, because it
+# disconnects everyone.
+
+SCRIPT_DIR=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# shellcheck source=common.sh
+source "$SCRIPT_DIR/common.sh"
+
+CONFIG=${AD_CONFIG:-/boot/config/plugins/active.directory/active.directory.cfg}
+STATE_DIR=${AD_STATE_DIR:-/tmp/active.directory/watchdog}
+LOG_DIR=${AD_SAMBA_LOG_DIR:-/var/log/samba}
+NOTIFY=${AD_NOTIFY:-/usr/local/emhttp/webGui/scripts/notify}
+WINBINDD=${AD_WINBINDD:-/usr/sbin/winbindd}
+RETRY_WAIT=${AD_RETRY_WAIT:-30}
+RC_SAMBA=${AD_RC_SAMBA:-/etc/rc.d/rc.samba}
+MAX_PER_DAY=3
+MIN_GAP=1800
+
+AUTO_RECOVER="yes"
+AUTO_RECOVER_RESTART_SAMBA="no"
+load_cfg "$CONFIG"
+[ "$AUTO_RECOVER" != "no" ] || exit 0
+
+mkdir -p "$STATE_DIR" || exit 0
+if command -v flock >/dev/null 2>&1; then
+	exec 9>"$STATE_DIR/lock"
+	flock -n 9 || exit 0
+fi
+
+log() { logger -t active.directory "watchdog: $*"; }
+alert() { [ -x "$NOTIFY" ] && "$NOTIFY" -e "Active Directory Extras" -s "$1" -d "$2" -i "$3"; }
+param() { timeout 20 testparm -s --parameter-name="$1" 2>/dev/null | head -n1; }
+
+# Only when Samba is running as a domain member. A stopped array or SMB service is not a fault.
+pgrep -x smbd >/dev/null 2>&1 || exit 0
+[ "$(param security | tr '[:lower:]' '[:upper:]')" = "ADS" ] || exit 0
+domain=$(param workgroup | tr '[:lower:]' '[:upper:]')
+host=$(param 'netbios name' | tr '[:lower:]' '[:upper:]')
+[ -n "$host" ] || host=$(hostname -s | tr '[:lower:]' '[:upper:]')
+[ -n "$domain" ] && [ -n "$host" ] || exit 0
+
+# This server's own computer account always exists in a domain it is joined to.
+lookup_ok() { timeout 20 wbinfo -n "$domain\\$host\$" >/dev/null 2>&1; }
+
+if lookup_ok; then
+	rm -f "$STATE_DIR/reported"
+	exit 0
+fi
+sleep "$RETRY_WAIT"
+lookup_ok && exit 0
+
+# Logs and notifies once per outage, so a lasting fault does not repeat at every check.
+report_once() {
+	[ -f "$STATE_DIR/reported" ] && [ "$(cat "$STATE_DIR/reported")" = "$1" ] && return 0
+	printf '%s\n' "$1" >"$STATE_DIR/reported"
+	log "$2"
+	alert "${3:-Domain lookups are failing}" "$2" "${4:-warning}"
+}
+
+# Takes one of the allowed restarts, or says why there is none left. Shared by both kinds.
+take_restart() {
+	local now recent=0 last=0 t
+	now=$(date +%s)
+	if [ -f "$STATE_DIR/restarts" ]; then
+		while read -r t; do
+			[[ "$t" =~ ^[0-9]+$ ]] || continue
+			(( now - t < 86400 )) && recent=$((recent + 1))
+			(( t > last )) && last=$t
+		done <"$STATE_DIR/restarts"
+	fi
+	if (( recent >= MAX_PER_DAY )); then
+		report_once limit "Lookups for $domain fail again after $recent restarts in 24 hours. Not restarting any more; it needs a look."
+		return 1
+	fi
+	(( now - last >= MIN_GAP )) || return 1
+	printf '%s\n' "$now" >>"$STATE_DIR/restarts"
+}
+
+# Keep what the failed daemons knew, for finding the cause later.
+save_evidence() {
+	evidence="$LOG_DIR/ad-watchdog-$(date +%Y%m%d-%H%M%S).log"
+	{
+		timeout 20 wbinfo --online-status
+		timeout 20 wbinfo -D "$domain"
+		tail -n 100 "$LOG_DIR/log.winbindd"
+	} >"$evidence" 2>&1
+}
+
+wait_for_lookups() {
+	for _ in 1 2 3 4 5 6 7 8 9 10; do
+		if lookup_ok; then
+			rm -f "$STATE_DIR/reported"
+			log "domain lookups recovered"
+			alert "Domain lookups recovered" "$1 was restarted after lookups for $domain stopped working." normal
+			return 0
+		fi
+		sleep 3
+	done
+	return 1
+}
+
+join_ok() { timeout 20 net ads testjoin >/dev/null 2>&1; }
+
+# The join check failing as well means the domain controller is unreachable or the join is broken.
+# It is checked twice, as acting on it disconnects everyone.
+if ! join_ok && { sleep "$RETRY_WAIT"; ! join_ok; }; then
+	if [ "$AUTO_RECOVER_RESTART_SAMBA" != "yes" ]; then
+		report_once join "Lookups for $domain fail and so does the join check. Not restarting anything: check the domain controller, the network and the clock."
+		exit 1
+	fi
+	take_restart || exit 1
+	save_evidence
+	log "lookups and the join check for $domain fail, restarting Samba (details in $evidence)"
+	alert "Restarting Samba" "Lookups and the join check for $domain fail. Connected SMB sessions are being dropped." warning
+	"$RC_SAMBA" restart >/dev/null 2>&1 9>&-
+	wait_for_lookups Samba && exit 0
+	if pgrep -x smbd >/dev/null 2>&1; then
+		report_once failed "Restarting Samba did not restore lookups for $domain. Check the domain controller, the network and the clock."
+	else
+		report_once down "Samba did not start again after an automatic restart. File shares are down: start it from Settings, SMB." "Samba is not running" alert
+	fi
+	exit 1
+fi
+
+take_restart || exit 1
+save_evidence
+
+log "lookups for $domain fail but the join is good, restarting winbindd (details in $evidence)"
+timeout 20 smbcontrol winbindd shutdown >/dev/null 2>&1
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+	pgrep -x winbindd >/dev/null 2>&1 || break
+	sleep 1
+done
+pgrep -x winbindd >/dev/null 2>&1 && killall winbindd >/dev/null 2>&1
+sleep 1
+# 9>&- : the daemon must not inherit the lock, or no later run could take it.
+"$WINBINDD" -D >/dev/null 2>&1 9>&-
+
+wait_for_lookups winbind && exit 0
+report_once failed "Restarting winbindd did not restore lookups for $domain. Settings, SMB, Active Directory Extras, Clear Cache restarts all of Samba."
+exit 1

@@ -61,6 +61,10 @@ replacement for it.
 | Domain Backend Range and Backend Range must not overlap. | Enhancement #2 |
 | Clearing the cache will restart Samba and drop any active SMB connections. Continue? | Enhancement #4 (Clear Cache confirm) |
 | TDB Backup Path | Enhancement #6 (configurable backup path) |
+| Automatic Recovery | Domain lookup watchdog |
+| Check Frequency | Domain lookup watchdog |
+| Restart Samba If Join Fails | Domain lookup watchdog |
+| Disconnects every SMB user. Open files can be lost or damaged, and it does not help if the domain controller is unreachable. | Tooltip for the above |
 
 ## Maintenance note
 

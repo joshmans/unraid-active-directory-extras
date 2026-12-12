@@ -221,6 +221,10 @@ chmod +x /usr/local/emhttp/plugins/&name;/scripts/* /usr/local/emhttp/plugins/&n
 
 # Apply the settings
 /usr/local/emhttp/plugins/&name;/scripts/rc.active.directory apply
+
+# Unraid registers a plugin as installed only after this script, and loads the cron jobs of installed
+# plugins only. Load them again shortly, so Automatic Recovery starts without waiting for an array restart.
+echo "/usr/local/sbin/update_cron" | at -M now + 1 minute >/dev/null 2>/dev/null
 </INLINE>
 </FILE>
 
@@ -228,6 +232,9 @@ chmod +x /usr/local/emhttp/plugins/&name;/scripts/* /usr/local/emhttp/plugins/&n
 <INLINE>
 <![CDATA[
 IDMAP_DOMAIN=""
+AUTO_RECOVER="yes"
+AUTO_RECOVER_INTERVAL="10"
+AUTO_RECOVER_RESTART_SAMBA="no"
 IDMAP_DOMAIN_BACKEND="rid"
 IDMAP_DOMAIN_RANGE=""
 IDMAP_BACKEND="tdb"
@@ -280,6 +287,10 @@ The 'remove' script.
 -->
 <FILE Run="/bin/bash" Method="remove">
 <INLINE>
+# Remove the automatic recovery cron job.
+rm -f /boot/config/plugins/&name;/&name;.cron
+/usr/local/sbin/update_cron 2>/dev/null
+
 # Remove all plugin files.
 rm -rf /usr/local/emhttp/plugins/&name; 2>/dev/null
 

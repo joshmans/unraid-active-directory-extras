@@ -37,6 +37,9 @@ ranges_overlap()
 
 apply_settings()
 {
+	# First, so it follows the setting even when a later check rejects the others.
+	schedule_watchdog "$AUTO_RECOVER" "$AUTO_RECOVER_INTERVAL" "$DOCROOT"
+
 	# Validate the Domain Backend Range and Backend Range before writing
 	# anything. Uses the same echo-to-stdout pattern as the PID-file
 	# check below (see AI_REFACTOR_BRIEF.md section 4, bug #4) so an
