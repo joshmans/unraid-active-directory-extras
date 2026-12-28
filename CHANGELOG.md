@@ -1,5 +1,9 @@
 # Active Directory Extras
 
+## 2026.12.28
+
+- The Plugins page now shows the plugin as Active Directory Extras instead of active.directory.
+
 ## 2026.12.11
 
 - Added: Automatic Recovery. If domain users and groups stop resolving while the server is still joined, winbind is restarted. File shares and connected SMB sessions are left alone, and you get a notification. It is **on by default**, checks every 10 minutes (5 minutes to 1 hour), and restarts at most 3 times in 24 hours.
